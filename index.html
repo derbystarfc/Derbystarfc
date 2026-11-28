@@ -539,7 +539,7 @@ if(form) form.addEventListener('submit',async e=>{
   const fd=new FormData(form), photo=fd.get('photo');
   if(!photo||!photo.type.startsWith('image/')) throw new Error('Please upload a valid player photograph.');
   if(photo.size>5*1024*1024) throw new Error('Please use a photo smaller than 5 MB.');
-  const photo_url=await uploadPhoto(photo);
+  const photo_uri=await uploadPhoto(photo);
   const row={full_name:fd.get('name'),email:fd.get('email'),phone:fd.get('phone'),date_of_birth:fd.get('dob'),position:fd.get('position'),preferred_foot:fd.get('foot')||null,previous_club:fd.get('club')||null,experience:fd.get('experience')||null,bio:fd.get('message')||null,photo_url,status:'PENDING'};
   const {error}=await db.from('player_applications').insert(row);
   if(error) throw error;
