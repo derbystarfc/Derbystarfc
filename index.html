@@ -520,7 +520,7 @@ document.getElementById('squadNext')?.addEventListener('click',()=>{
 
 async function loadApproved(){
  if(!db){showProfiles([]);return;}
- const {data,error}=await db.from('player_applications').select('id,full_name,position,preferred_foot,previous_club,bio,photo_uri').eq('status','APPROVED').order('created_at',{ascending:false});
+ const {data,error}=await db.from('player_applications').select('id,full_name,position,preferred_foot,previous_club,bio,photo_url').eq('status','APPROVED').order('created_at',{ascending:false});
  if(error){console.error(error);return;} showProfiles(data||[]);
 }
 async function uploadPhoto(file){
@@ -540,7 +540,7 @@ if(form) form.addEventListener('submit',async e=>{
   if(!photo||!photo.type.startsWith('image/')) throw new Error('Please upload a valid player photograph.');
   if(photo.size>5*1024*1024) throw new Error('Please use a photo smaller than 5 MB.');
   const photo_url=await uploadPhoto(photo);
-  const row={full_name:fd.get('name'),email:fd.get('email'),phone:fd.get('phone'),date_of_birth:fd.get('dob'),position:fd.get('position'),preferred_foot:fd.get('foot')||null,previous_club:fd.get('club')||null,experience:fd.get('experience')||null,bio:fd.get('message')||null,photo_uri,status:'PENDING'};
+  const row={full_name:fd.get('name'),email:fd.get('email'),phone:fd.get('phone'),date_of_birth:fd.get('dob'),position:fd.get('position'),preferred_foot:fd.get('foot')||null,previous_club:fd.get('club')||null,experience:fd.get('experience')||null,bio:fd.get('message')||null,photo_url,status:'PENDING'};
   const {error}=await db.from('player_applications').insert(row);
   if(error) throw error;
   form.classList.add('hidden');document.getElementById('confirmation').classList.remove('hidden');
