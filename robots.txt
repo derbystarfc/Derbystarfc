@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
-# Add a Sitemap: https://YOUR-DOMAIN/sitemap.xml line after choosing and publishing your domain.
+
+Sitemap: https://derbystarfc.github.io/Derbystarfc/sitemap.xml
