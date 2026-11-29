@@ -289,6 +289,11 @@ td:first-child{font-weight:800;color:#07133e}
   flex-wrap: wrap;
 }
 
+/* Keep the squad section visible below the sticky navigation after pagination. */
+#squad {
+  scroll-margin-top: 100px;
+}
+
 .squad-pagination .btn:disabled {
   opacity: .45;
   cursor: not-allowed;
@@ -617,12 +622,16 @@ document.getElementById('squadPrev')?.addEventListener('click',()=>{
  const totalPages=Math.max(1,Math.ceil(approvedPlayers.length/PLAYERS_PER_PAGE));
  if (squadCurrentPage > 1) squadCurrentPage -= 1;
  showProfiles(approvedPlayers);
+ // Keep visitors at the squad list when the page of players changes.
+ document.getElementById('squad')?.scrollIntoView({behavior:'smooth', block:'start'});
 });
 document.getElementById('squadNext')?.addEventListener('click',()=>{
  if(!approvedPlayers.length) return;
  const totalPages=Math.max(1,Math.ceil(approvedPlayers.length/PLAYERS_PER_PAGE));
  if (squadCurrentPage < totalPages) squadCurrentPage += 1;
  showProfiles(approvedPlayers);
+ // Keep visitors at the squad list when the page of players changes.
+ document.getElementById('squad')?.scrollIntoView({behavior:'smooth', block:'start'});
 });
 
 async function loadApproved(){
