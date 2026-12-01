@@ -367,8 +367,16 @@ td:first-child{font-weight:800;color:#07133e}
  
 /* CLUB NEWS SLIDER */
 .club-news-carousel{max-width:900px;margin:0 auto 18px;overflow:hidden}
-.club-news-track{position:relative}
-.club-news-slide{width:100%;min-width:0}
+.club-news-track{position:relative;width:100%;min-height:180px}
+.club-news-slide{width:100%;min-width:0;animation:clubNewsSlideIn .32s ease both}
+.club-news-slide[hidden]{display:none!important}
+.club-news-slide.news-slide-from-older{animation-name:clubNewsSlideFromRight}
+.club-news-slide.news-slide-from-newer{animation-name:clubNewsSlideFromLeft}
+@keyframes clubNewsSlideIn{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:translateX(0)}}
+@keyframes clubNewsSlideFromRight{from{opacity:0;transform:translateX(35px)}to{opacity:1;transform:translateX(0)}}
+@keyframes clubNewsSlideFromLeft{from{opacity:0;transform:translateX(-35px)}to{opacity:1;transform:translateX(0)}}
+.club-news-controls button{position:relative;z-index:2;pointer-events:auto}
+.club-news-controls button:not(:disabled){cursor:pointer}
 .club-news-slide h3{margin-top:0}
 .club-news-slide img{max-height:520px;object-fit:contain;background:#f4f6fa}
 .club-news-controls{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:18px}
@@ -493,6 +501,18 @@ td:first-child{font-weight:800;color:#07133e}
 <section class="wrap" id="news"><div class="section-head"><div><div class="kicker">LATEST FROM THE CLUB</div><h2>News & media</h2></div></div>
  <div class="club-news-carousel panel" aria-label="Club news carousel">
   <div class="club-news-track" id="clubNewsTrack" aria-live="polite">
+   <article class="club-news-slide" data-date="2026-12-01">
+    <h3>🚨 BREAKING NEWS: OBASANJO TOWN SET FOR ANOTHER FOOTBALL SHOWDOWN!</h3>
+    <a href="images/justjohn-vs-derby-star-breaking-news.jpeg" target="_blank" rel="noopener noreferrer">
+     <img src="images/justjohn-vs-derby-star-breaking-news.jpeg" alt="Breaking news: JustJohn FC vs Derby Star FC club friendly match on Friday, 4 December 2026" style="width:100%;height:auto;display:block;border-radius:10px;cursor:pointer;">
+    </a>
+    <h4>JUSTJOHN FC TO BATTLE DERBY STAR FC IN OBASANJO TOWN FRIENDLY</h4>
+    <p>Football lovers, una don hear am? The long-awaited club friendly match is here! Two familiar sides from Obasanjo Town are set to lock horns as JUSTJOHN FC prepares to battle DERBY STAR FC in what promises to be an exciting football encounter. Both teams go dey battle for bragging rights, pride and glory. No be small matter o!</p>
+    <p><strong>JUSTJOHN FC 🆚 DERBY STAR FC</strong></p>
+    <p><strong>Date:</strong> Friday, 4 December 2026<br><strong>Venue:</strong> Live @ Obasanjo Farm<br><strong>Kick-off:</strong> 8:00 AM</p>
+    <p>One town, two clubs, one pitch, but only one bragging right! Who go carry the day? Who go make the statement? Na Friday we go know! Obasanjo people, una ready? Make una show love and come support your favourite team!</p>
+    <p><strong>🔥 LET THE BATTLE BEGIN! ⚽</strong></p>
+   </article>
    <article class="club-news-slide" data-date="2026-11-26">
     <h3>Club news</h3>
     <a href="images/hayfash-derby-breaking-news.png .PNG" target="_blank" rel="noopener noreferrer">
@@ -504,7 +524,7 @@ td:first-child{font-weight:800;color:#07133e}
    </article>
   </div>
   <div class="club-news-controls">
-   <button type="button" id="clubNewsPrev" aria-label="Previous news story">‹ Previous</button>
+   <button type="button" id="clubNewsPrev" aria-label="Previous news story">‹ Prev</button>
    <span id="clubNewsPosition" aria-live="polite">1 / 1</span>
    <button type="button" id="clubNewsNext" aria-label="Next news story">Next ›</button>
   </div>
@@ -593,24 +613,44 @@ td:first-child{font-weight:800;color:#07133e}
 <script>
 (() => {
  const track = document.getElementById('clubNewsTrack');
- if (!track) return;
- const slides = Array.from(track.querySelectorAll('.club-news-slide'))
-   .sort((a, b) => new Date(b.dataset.date || 0) - new Date(a.dataset.date || 0));
- slides.forEach(slide => track.appendChild(slide));
  const previous = document.getElementById('clubNewsPrev');
  const next = document.getElementById('clubNewsNext');
  const position = document.getElementById('clubNewsPosition');
+ if (!track || !previous || !next || !position) return;
+
+ // Sort stories newest first, then show exactly one story at a time.
+ const slides = Array.from(track.querySelectorAll('.club-news-slide'))
+   .sort((a, b) => (b.dataset.date || '').localeCompare(a.dataset.date || ''));
+ slides.forEach(slide => track.appendChild(slide));
  let current = 0;
- function showSlide(index) {
-   if (!slides.length) return;
+
+ function showSlide(index, direction = 'older') {
+   if (!slides.length) {
+     position.textContent = '0 / 0';
+     previous.disabled = true;
+     next.disabled = true;
+     return;
+   }
    current = (index + slides.length) % slides.length;
-   slides.forEach((slide, i) => { slide.hidden = i !== current; });
-   position.textContent = (current + 1) + ' / ' + slides.length;
+   slides.forEach((slide, i) => {
+     const active = i === current;
+     slide.hidden = !active;
+     slide.setAttribute('aria-hidden', String(!active));
+     slide.classList.remove('news-slide-from-older', 'news-slide-from-newer');
+     if (active) {
+       // Restart the slide-in animation each time a story becomes active.
+       void slide.offsetWidth;
+       slide.classList.add(direction === 'newer' ? 'news-slide-from-newer' : 'news-slide-from-older');
+     }
+   });
+   position.textContent = `${current + 1} / ${slides.length}`;
    previous.disabled = slides.length < 2;
    next.disabled = slides.length < 2;
  }
- previous.addEventListener('click', () => showSlide(current - 1));
- next.addEventListener('click', () => showSlide(current + 1));
+
+ // Newest-first order: Previous goes to newer news; Next goes to older news.
+ previous.addEventListener('click', () => showSlide(current - 1, 'newer'));
+ next.addEventListener('click', () => showSlide(current + 1, 'older'));
  showSlide(0);
 })();
 </script>
