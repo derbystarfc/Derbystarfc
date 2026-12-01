@@ -370,8 +370,11 @@ td:first-child{font-weight:800;color:#07133e}
 .club-news-track{position:relative}
 .club-news-slide{width:100%;min-width:0}
 .club-news-slide[hidden]{display:none!important}
-.club-news-slide.is-active{animation:clubNewsSlideIn .32s ease both}
-@keyframes clubNewsSlideIn{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:translateX(0)}}
+.club-news-carousel,.club-news-track{overflow-anchor:none}
+.club-news-slide.is-active.slide-forward{animation:clubNewsFromRight .38s ease both}
+.club-news-slide.is-active.slide-backward{animation:clubNewsFromLeft .38s ease both}
+@keyframes clubNewsFromRight{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:translateX(0)}}
+@keyframes clubNewsFromLeft{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:translateX(0)}}
 .club-news-slide h3{margin-top:0}
 .club-news-slide img{max-height:520px;object-fit:contain;background:#f4f6fa}
 .club-news-controls{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:18px}
@@ -608,8 +611,9 @@ td:first-child{font-weight:800;color:#07133e}
 
 <script>
 (() => {
+ const carousel = document.querySelector('.club-news-carousel');
  const track = document.getElementById('clubNewsTrack');
- if (!track) return;
+ if (!track || !carousel) return;
  const slides = Array.from(track.querySelectorAll('.club-news-slide'))
    .sort((a, b) => new Date(b.dataset.date || 0) - new Date(a.dataset.date || 0));
  slides.forEach(slide => track.appendChild(slide));
@@ -617,20 +621,50 @@ td:first-child{font-weight:800;color:#07133e}
  const next = document.getElementById('clubNewsNext');
  const position = document.getElementById('clubNewsPosition');
  let current = 0;
- function showSlide(index) {
+
+ // Keep the carousel's height steady so changing stories never pulls the page down.
+ function sizeTrack() {
+   const oldMinHeight = track.style.minHeight;
+   let tallest = 0;
+   slides.forEach(slide => {
+     const wasHidden = slide.hidden;
+     const oldPosition = slide.style.position;
+     const oldVisibility = slide.style.visibility;
+     slide.hidden = false;
+     slide.style.position = 'absolute';
+     slide.style.visibility = 'hidden';
+     slide.style.width = track.clientWidth + 'px';
+     tallest = Math.max(tallest, slide.scrollHeight);
+     slide.hidden = wasHidden;
+     slide.style.position = oldPosition;
+     slide.style.visibility = oldVisibility;
+     slide.style.width = '';
+   });
+   track.style.minHeight = tallest + 'px';
+ }
+ function showSlide(index, direction) {
    if (!slides.length) return;
    current = Math.max(0, Math.min(index, slides.length - 1));
    slides.forEach((slide, i) => {
      slide.hidden = i !== current;
-     slide.classList.toggle('is-active', i === current);
+     slide.classList.remove('slide-forward', 'slide-backward', 'is-active');
+     if (i === current) {
+       slide.classList.add('is-active');
+       if (direction) slide.classList.add(direction);
+     }
    });
    position.textContent = (current + 1) + ' / ' + slides.length;
    previous.disabled = current === 0;
    next.disabled = current === slides.length - 1;
+   sizeTrack();
  }
- previous.addEventListener('click', () => showSlide(current - 1));
- next.addEventListener('click', () => showSlide(current + 1));
+ previous.addEventListener('click', () => showSlide(current - 1, 'slide-backward'));
+ next.addEventListener('click', () => showSlide(current + 1, 'slide-forward'));
  showSlide(0);
+ window.addEventListener('resize', sizeTrack);
+ track.querySelectorAll('img').forEach(img => {
+   if (!img.complete) img.addEventListener('load', sizeTrack, { once: true });
+ });
 })();
 </script>
 
