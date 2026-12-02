@@ -478,9 +478,25 @@ td:first-child{font-weight:800;color:#07133e}
 </section>
 <section class="wrap" id="fixtures"><div class="section-head"><div><div class="kicker">MATCH CENTRE</div><h2>Fixtures & results</h2></div></div><div class="grid"><div class="panel">
   <h3>Upcoming fixtures</h3>
- <a href="images/hayfash-vs-derby-star.png.PNG" target="_blank" rel="noopener noreferrer">
-  <img src="images/hayfash-vs-derby-star.png.PNG" alt="Derby Star FC vs Hayfash match flyer" style="width:100%;height:auto;display:block;border-radius:10px;cursor:pointer;">
-</a>
+  <div class="club-news-carousel" id="upcomingFixturesCarousel" aria-label="Upcoming fixtures carousel">
+    <div class="club-news-track" id="upcomingFixturesTrack" aria-live="polite">
+      <article class="club-news-slide" data-date="2026-12-04">
+        <a href="images/justjohn-vs-derby-star-dec-4-2026.jpeg" target="_blank" rel="noopener noreferrer">
+          <img src="images/justjohn-vs-derby-star-dec-4-2026.jpeg" alt="JustJohn FC vs Derby Star FC club friendly match flyer, Friday 4 December 2026" style="width:100%;height:auto;display:block;border-radius:10px;cursor:pointer;">
+        </a>
+      </article>
+      <article class="club-news-slide" data-date="2026-11-26">
+        <a href="images/hayfash-vs-derby-star.png.PNG" target="_blank" rel="noopener noreferrer">
+          <img src="images/hayfash-vs-derby-star.png.PNG" alt="Derby Star FC vs Hayfash match flyer" style="width:100%;height:auto;display:block;border-radius:10px;cursor:pointer;">
+        </a>
+      </article>
+    </div>
+    <div class="club-news-controls">
+      <button type="button" id="fixturesPrev" aria-label="Previous fixture">‹ Prev</button>
+      <span id="fixturesPosition" aria-live="polite">1 / 2</span>
+      <button type="button" id="fixturesNext" aria-label="Next fixture">Next ›</button>
+    </div>
+  </div>
 </div>
 <div class="panel">
   <h3>Latest results</h3>
@@ -605,7 +621,61 @@ td:first-child{font-weight:800;color:#07133e}
 
 <script>
 (() => {
- const carousel = document.querySelector('.club-news-carousel');
+ const carousel = document.getElementById('upcomingFixturesCarousel');
+ const track = document.getElementById('upcomingFixturesTrack');
+ if (!track || !carousel) return;
+ const slides = Array.from(track.querySelectorAll('.club-news-slide'))
+   .sort((a, b) => new Date(b.dataset.date || 0) - new Date(a.dataset.date || 0));
+ slides.forEach(slide => track.appendChild(slide));
+ const previous = document.getElementById('fixturesPrev');
+ const next = document.getElementById('fixturesNext');
+ const position = document.getElementById('fixturesPosition');
+ let current = 0;
+ function sizeTrack() {
+   let tallest = 0;
+   slides.forEach(slide => {
+     const wasHidden = slide.hidden;
+     const oldPosition = slide.style.position;
+     const oldVisibility = slide.style.visibility;
+     slide.hidden = false;
+     slide.style.position = 'absolute';
+     slide.style.visibility = 'hidden';
+     slide.style.width = track.clientWidth + 'px';
+     tallest = Math.max(tallest, slide.scrollHeight);
+     slide.hidden = wasHidden;
+     slide.style.position = oldPosition;
+     slide.style.visibility = oldVisibility;
+     slide.style.width = '';
+   });
+   track.style.minHeight = tallest + 'px';
+ }
+ function showSlide(index, direction) {
+   if (!slides.length) return;
+   current = Math.max(0, Math.min(index, slides.length - 1));
+   slides.forEach((slide, i) => {
+     slide.hidden = i !== current;
+     slide.classList.remove('slide-forward', 'slide-backward', 'is-active');
+     if (i === current) {
+       slide.classList.add('is-active');
+       if (direction) slide.classList.add(direction);
+     }
+   });
+   position.textContent = (current + 1) + ' / ' + slides.length;
+   previous.disabled = current === 0;
+   next.disabled = current === slides.length - 1;
+   sizeTrack();
+ }
+ previous.addEventListener('click', () => showSlide(current - 1, 'slide-backward'));
+ next.addEventListener('click', () => showSlide(current + 1, 'slide-forward'));
+ showSlide(0);
+ window.addEventListener('resize', sizeTrack);
+ track.querySelectorAll('img').forEach(img => {
+   if (!img.complete) img.addEventListener('load', sizeTrack, { once: true });
+ });
+})();
+
+(() => {
+ const carousel = document.querySelector('#news .club-news-carousel');
  const track = document.getElementById('clubNewsTrack');
  if (!track || !carousel) return;
  const slides = Array.from(track.querySelectorAll('.club-news-slide'))
