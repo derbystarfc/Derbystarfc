@@ -784,7 +784,7 @@ function showProfiles(rows){
  squadCurrentPage = Math.min(Math.max(1, squadCurrentPage), totalPages);
  const start = (squadCurrentPage - 1) * PLAYERS_PER_PAGE;
  const pageRows = approvedPlayers.slice(start, start + PLAYERS_PER_PAGE);
- const markup=pageRows.length?pageRows.map(p=>`<article class="panel player-card">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="Photo of ${esc(p.full_name)}" title="Click to enlarge photo">`:'<div style="height:180px;display:grid;place-items:center;background:#edf0f5;color:#667085">No photo</div>'}<div class="player-info"><h3>${esc(p.full_name)}</h3><div class="player-meta"><strong>${esc(p.position)}</strong><br>Preferred foot: ${esc(p.preferred_foot||'Not stated')}<br>Previous club: ${esc(p.previous_club||'Not stated')}<br>${esc(p.bio||'')}</div></div></article>`).join(''):'<div class="panel"><p>Approved player profiles will appear here.</p></div>';
+ const markup=pageRows.length?pageRows.map(p=>`<article class="panel player-card">${p.photo_url?`<img src="${esc(p.photo_url)}" alt="Photo of ${esc(p.full_name)}" title="Click to enlarge photo">`:'<div style="height:180px;display:grid;place-items:center;background:#edf0f5;color:#667085">No photo</div>'}<div class="player-info"><h3>${esc(p.full_name)}${/OLAMILEKAN|IKUDAISI|DAISI/i.test(String(p.full_name||''))?'<span class="captain-badge" style="display:inline-block;margin-left:8px;padding:3px 8px;border-radius:20px;background:#07133e;color:#fff;font-size:11px;vertical-align:middle">CAPTAIN</span>':''}</h3><div class="player-meta"><strong>${esc(p.position)}</strong><br>Preferred foot: ${esc(p.preferred_foot||'Not stated')}<br>Previous club: ${esc(p.previous_club||'Not stated')}<br>${esc(p.bio||'')}</div></div></article>`).join(''):'<div class="panel"><p>Approved player profiles will appear here.</p></div>';
  document.getElementById('publicSquad').innerHTML=markup;
 
  const prev=document.getElementById('squadPrev');
@@ -819,7 +819,27 @@ document.getElementById('squadNext')?.addEventListener('click',()=>{
 async function loadApproved(){
  if(!db){showProfiles([]);return;}
  const {data,error}=await db.from('player_applications').select('id,full_name,position,preferred_foot,previous_club,bio,photo_url').eq('status','APPROVED').order('created_at',{ascending:false});
- if(error){console.error(error);return;} showProfiles(data||[]);
+ if(error){console.error(error);return;}
+ // Hide these profiles from the public squad only; keep their Supabase records unchanged.
+ const hiddenPublicProfiles = new Set(['ONIFADE USMAN','OBALOLUWA']);
+ const visibleProfiles = (data||[]).filter(p =>
+  !hiddenPublicProfiles.has(String(p.full_name||'').trim().toUpperCase())
+ );
+
+ // Public squad order: Goalkeeper, Defender, Midfielder, then Forward.
+ const positionRank = position => {
+  const value = String(position||'').trim().toUpperCase();
+  if (/\b(GK|GOALKEEPER|GOAL KEEPER)\b/.test(value)) return 0;
+  if (/\b(DEF|DEFENCE|DEFENDER|CENTRE BACK|CENTER BACK|CB|FULL BACK|LB|RB)\b/.test(value)) return 1;
+  if (/\b(MID|MIDFIELD|MIDFIELDER|AM|CAM|CM|DM|CDM|WINGER)\b/.test(value)) return 2;
+  if (/\b(FWD|FORWARD|STRIKER|ST)\b/.test(value)) return 3;
+  return 4;
+ };
+ visibleProfiles.sort((a,b) =>
+  positionRank(a.position)-positionRank(b.position) ||
+  String(a.full_name||'').localeCompare(String(b.full_name||''))
+ );
+ showProfiles(visibleProfiles);
 }
 async function uploadPhoto(file){
  const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
