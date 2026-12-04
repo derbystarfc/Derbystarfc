@@ -375,6 +375,75 @@ td:first-child{font-weight:800;color:#07133e}
 .club-news-controls span{font-size:13px;font-weight:800;color:#07133e;min-width:44px;text-align:center}
 .news-gallery-intro{max-width:900px;margin:0 auto}
 
+
+
+/* LATEST MATCH RESULTS DESIGN */
+.result-card {
+  background: #07133e;
+  color: #fff;
+  padding: 22px 12px;
+  border-radius: 10px;
+  text-align: center;
+}
+.result-status {
+  display: inline-block;
+  background: #facc15;
+  color: #07133e;
+  padding: 7px 18px;
+  border-radius: 20px;
+  font-weight: 900;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+.result-scoreline {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.result-team {
+  flex: 1;
+  min-width: 85px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+}
+.result-score {
+  font-size: clamp(30px, 7vw, 48px);
+  font-weight: 950;
+  color: #facc15;
+  white-space: nowrap;
+}
+.result-date {
+  color: #dce3f5;
+  font-size: 12px;
+  margin: 15px 0;
+}
+.result-scorers {
+  text-align: left;
+  background: #ffffff12;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 15px;
+}
+.result-scorers h4 {
+  color: #facc15;
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.result-scorers p {
+  color: #fff;
+  font-size: 14px;
+  margin: 8px 0;
+}
+.result-scorers strong {
+  color: #facc15;
+}
+@media(max-width:480px) {
+  .result-team { font-size: 11px; }
+  .result-score { font-size: 30px; }
+}
 </style>  <link rel="sitemap" type="application/xml" href="https://derbystarfc.github.io/Derbystarfc/sitemap.xml">
 </head>
 <body>
@@ -499,10 +568,53 @@ td:first-child{font-weight:800;color:#07133e}
   </div>
 </div>
 <div class="panel">
-  <h3>Latest results</h3>
-  <div class="match-result">
-    <p><strong>Hayfash</strong> <span>5 - 2</span> <strong>Derby Star FC</strong></p>
-    <small>26 November 2026</small>
+  <h3>Latest Results</h3>
+
+  <div class="club-news-carousel" id="latestResultsCarousel" aria-label="Latest match results">
+    <div class="club-news-track" id="latestResultsTrack" aria-live="polite">
+
+      <!-- LATEST RESULT -->
+      <article class="club-news-slide" data-date="2026-12-04">
+        <div class="result-card">
+          <span class="result-status">FULL-TIME</span>
+          <div class="result-scoreline">
+            <div class="result-team">JUSTJOHN FC</div>
+            <div class="result-score">3 - 0</div>
+            <div class="result-team">DERBY STAR FC</div>
+          </div>
+          <p class="result-date">Friday, 4 December 2026</p>
+          <div class="result-scorers">
+            <h4>GOAL SCORERS</h4>
+            <p>⚽ Messi <strong>28'</strong></p>
+            <p>⚽ Dino <strong>35'</strong></p>
+            <p>⚽ Antonio <strong>88'</strong></p>
+          </div>
+        </div>
+      </article>
+
+      <!-- PREVIOUS RESULT -->
+      <article class="club-news-slide" data-date="2026-11-26">
+        <div class="result-card">
+          <span class="result-status">FULL-TIME</span>
+          <div class="result-scoreline">
+            <div class="result-team">HAYFASH</div>
+            <div class="result-score">5 - 2</div>
+            <div class="result-team">DERBY STAR FC</div>
+          </div>
+          <p class="result-date">Thursday, 26 November 2026</p>
+          <div class="result-scorers">
+            <h4>MATCH RESULT</h4>
+            <p>Hayfash defeated Derby Star FC 5–2.</p>
+          </div>
+        </div>
+      </article>
+
+    </div>
+    <div class="club-news-controls">
+      <button type="button" id="resultsPrev" aria-label="Previous match result">‹ Prev</button>
+      <span id="resultsPosition" aria-live="polite">1 / 2</span>
+      <button type="button" id="resultsNext" aria-label="Next match result">Next ›</button>
+    </div>
   </div>
 </div><div class="panel"><h3>Club updates</h3><p>Follow this space for official team announcements.</p></div></div></section>
 <section class="wrap" id="news"><div class="section-head"><div><div class="kicker">LATEST FROM THE CLUB</div><h2>News & media</h2></div></div>
@@ -729,6 +841,66 @@ td:first-child{font-weight:800;color:#07133e}
  track.querySelectorAll('img').forEach(img => {
    if (!img.complete) img.addEventListener('load', sizeTrack, { once: true });
  });
+})();
+
+
+/* LATEST MATCH RESULTS SLIDER */
+(() => {
+  const carousel = document.getElementById('latestResultsCarousel');
+  const track = document.getElementById('latestResultsTrack');
+  if (!carousel || !track) return;
+
+  const slides = Array.from(track.querySelectorAll('.club-news-slide'))
+    .sort((a, b) => new Date(b.dataset.date || 0) - new Date(a.dataset.date || 0));
+  slides.forEach(slide => track.appendChild(slide));
+
+  const previous = document.getElementById('resultsPrev');
+  const next = document.getElementById('resultsNext');
+  const position = document.getElementById('resultsPosition');
+  if (!previous || !next || !position) return;
+
+  let current = 0;
+
+  function sizeTrack() {
+    let tallest = 0;
+    slides.forEach(slide => {
+      const wasHidden = slide.hidden;
+      const oldPosition = slide.style.position;
+      const oldVisibility = slide.style.visibility;
+      slide.hidden = false;
+      slide.style.position = 'absolute';
+      slide.style.visibility = 'hidden';
+      slide.style.width = track.clientWidth + 'px';
+      tallest = Math.max(tallest, slide.scrollHeight);
+      slide.hidden = wasHidden;
+      slide.style.position = oldPosition;
+      slide.style.visibility = oldVisibility;
+      slide.style.width = '';
+    });
+    track.style.minHeight = tallest + 'px';
+  }
+
+  function showResult(index, direction) {
+    if (!slides.length) return;
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, i) => {
+      slide.hidden = i !== current;
+      slide.classList.remove('slide-forward', 'slide-backward', 'is-active');
+      if (i === current) {
+        slide.classList.add('is-active');
+        if (direction) slide.classList.add(direction);
+      }
+    });
+    position.textContent = (current + 1) + ' / ' + slides.length;
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    sizeTrack();
+  }
+
+  previous.addEventListener('click', () => showResult(current - 1, 'slide-backward'));
+  next.addEventListener('click', () => showResult(current + 1, 'slide-forward'));
+  showResult(0);
+  window.addEventListener('resize', sizeTrack);
 })();
 </script>
 
