@@ -444,6 +444,21 @@ td:first-child{font-weight:800;color:#07133e}
   .result-team { font-size: 11px; }
   .result-score { font-size: 30px; }
 }
+
+
+/* TEXT-BASED CLUB UPDATES — MATCHES THE LATEST RESULTS SCORECARD */
+.update-match-card { text-align:left; }
+.update-match-card .result-status { display:block; width:max-content; max-width:100%; margin:0 auto 18px; }
+.update-detail-block { margin-top:14px; padding:13px 14px; background:#ffffff12; border:1px solid #ffffff1c; border-radius:8px; }
+.update-detail-block h4 { color:#facc15; font-size:12px; letter-spacing:.04em; margin:0 0 10px; }
+.update-goalkeeper, .update-summary { color:#fff; font-size:13px; margin:0 0 10px; line-height:1.5; }
+.update-name-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 12px; }
+.update-name-grid span { display:block; min-width:0; color:#fff; background:#ffffff0d; border-radius:5px; padding:7px 9px; font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
+.update-name-grid span b { display:block; color:#facc15; font-size:9px; letter-spacing:.03em; margin-top:3px; }
+.update-discipline { margin-top:13px; padding:10px 12px; border-radius:7px; background:#ffffff12; color:#fff; font-size:12px; }
+.update-discipline strong { color:#facc15; }
+@media(max-width:480px) { .update-name-grid { gap:6px; } .update-name-grid span { font-size:11px; padding:7px; } .update-detail-block { padding:11px; } }
+
 </style>  <link rel="sitemap" type="application/xml" href="https://derbystarfc.github.io/Derbystarfc/sitemap.xml">
 </head>
 <body>
@@ -616,7 +631,59 @@ td:first-child{font-weight:800;color:#07133e}
       <button type="button" id="resultsNext" aria-label="Next match result">Next ›</button>
     </div>
   </div>
-</div><div class="panel"><h3>Club updates</h3><p>Follow this space for official team announcements.</p></div></div></section>
+</div>
+<div class="panel">
+  <h3>Club updates</h3>
+  <div class="club-news-carousel" id="clubUpdatesCarousel" aria-label="Club updates carousel">
+    <div class="club-news-track" id="clubUpdatesTrack" aria-live="polite">
+      <article class="club-news-slide" data-date="2026-12-04">
+        <div class="result-card update-match-card">
+          <span class="result-status">FULL-TIME · MATCH REPORT</span>
+          <div class="result-scoreline">
+            <div class="result-team">JUSTJOHN FC</div>
+            <div class="result-score">3 - 0</div>
+            <div class="result-team">DERBY STAR FC</div>
+          </div>
+          <p class="result-date">Friday, 4 December 2026</p>
+          <div class="update-detail-block">
+            <h4>DERBY STAR FC — STARTING XI</h4>
+            <p class="update-goalkeeper"><strong>Goalkeeper:</strong> Waris</p>
+            <div class="update-name-grid">
+              <span>Miracle</span><span>Idowu</span><span>Olamilekan</span><span>Usman</span><span>Samuel</span><span>Olalekan <b class="update-motm">MAN OF THE MATCH</b></span><span>Wasiu</span><span>Oluwatobiloba</span><span>Iretunde</span><span>Isak</span>
+            </div>
+          </div>
+          <div class="update-detail-block">
+            <h4>SUBSTITUTES</h4>
+            <div class="update-name-grid update-sub-grid">
+              <span>Meshack</span><span>Richard</span><span>Adeyemi</span><span>Kingsly</span><span>Adekunle</span><span>Ayodeji</span><span>Ayoola</span>
+            </div>
+          </div>
+          <div class="update-discipline"><strong>DISCIPLINE:</strong> No yellow cards recorded</div>
+        </div>
+      </article>
+      <article class="club-news-slide" data-date="2026-11-26">
+        <div class="result-card update-match-card">
+          <span class="result-status">FULL-TIME · PREVIOUS RESULT</span>
+          <div class="result-scoreline">
+            <div class="result-team">HAYFASH</div>
+            <div class="result-score">5 - 2</div>
+            <div class="result-team">DERBY STAR FC</div>
+          </div>
+          <p class="result-date">Thursday, 26 November 2026</p>
+          <div class="update-detail-block">
+            <h4>MATCH SUMMARY</h4>
+            <p class="update-summary">Hayfash defeated Derby Star FC 5–2 in a friendly encounter at Joju School 3, Sango Ota.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="club-news-controls">
+      <button type="button" id="clubUpdatesPrev" aria-label="Previous club update">‹ Prev</button>
+      <span id="clubUpdatesPosition" aria-live="polite">1 / 2</span>
+      <button type="button" id="clubUpdatesNext" aria-label="Next club update">Next ›</button>
+    </div>
+  </div>
+</div></div></section>
 <section class="wrap" id="news"><div class="section-head"><div><div class="kicker">LATEST FROM THE CLUB</div><h2>News & media</h2></div></div>
  <div class="club-news-carousel panel" aria-label="Club news carousel">
   <div class="club-news-track" id="clubNewsTrack" aria-live="polite">
@@ -843,6 +910,67 @@ td:first-child{font-weight:800;color:#07133e}
  });
 })();
 
+
+/* CLUB UPDATES SLIDER — matches the fixtures and news carousel effect */
+(() => {
+  const carousel = document.getElementById('clubUpdatesCarousel');
+  const track = document.getElementById('clubUpdatesTrack');
+  if (!carousel || !track) return;
+
+  const slides = Array.from(track.querySelectorAll('.club-news-slide'))
+    .sort((a, b) => new Date(b.dataset.date || 0) - new Date(a.dataset.date || 0));
+  slides.forEach(slide => track.appendChild(slide));
+
+  const previous = document.getElementById('clubUpdatesPrev');
+  const next = document.getElementById('clubUpdatesNext');
+  const position = document.getElementById('clubUpdatesPosition');
+  if (!previous || !next || !position) return;
+
+  let current = 0;
+  function sizeTrack() {
+    let tallest = 0;
+    slides.forEach(slide => {
+      const wasHidden = slide.hidden;
+      const oldPosition = slide.style.position;
+      const oldVisibility = slide.style.visibility;
+      slide.hidden = false;
+      slide.style.position = 'absolute';
+      slide.style.visibility = 'hidden';
+      slide.style.width = track.clientWidth + 'px';
+      tallest = Math.max(tallest, slide.scrollHeight);
+      slide.hidden = wasHidden;
+      slide.style.position = oldPosition;
+      slide.style.visibility = oldVisibility;
+      slide.style.width = '';
+    });
+    track.style.minHeight = tallest + 'px';
+  }
+
+  function showUpdate(index, direction) {
+    if (!slides.length) return;
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, i) => {
+      slide.hidden = i !== current;
+      slide.classList.remove('slide-forward', 'slide-backward', 'is-active');
+      if (i === current) {
+        slide.classList.add('is-active');
+        if (direction) slide.classList.add(direction);
+      }
+    });
+    position.textContent = (current + 1) + ' / ' + slides.length;
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    sizeTrack();
+  }
+
+  previous.addEventListener('click', () => showUpdate(current - 1, 'slide-backward'));
+  next.addEventListener('click', () => showUpdate(current + 1, 'slide-forward'));
+  showUpdate(0);
+  window.addEventListener('resize', sizeTrack);
+  track.querySelectorAll('img').forEach(img => {
+    if (!img.complete) img.addEventListener('load', sizeTrack, { once: true });
+  });
+})();
 
 /* LATEST MATCH RESULTS SLIDER */
 (() => {
